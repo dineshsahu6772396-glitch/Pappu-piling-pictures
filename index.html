@@ -1983,6 +1983,77 @@
         openAdminModal();
       }
     });
+  </script><script>
+const PAPPU_DB_URL = "https://playing-pictures-default-rtdb.firebaseio.com";
+
+const PappuCloudDB = {
+  async saveRecord(path, payload) {
+    try {
+      const cleanPath = path.replace(/^\/+|\/+$/g, "");
+      const res = await fetch(`${PAPPU_DB_URL}/${cleanPath}.json`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...payload,
+          createdAt: Date.now()
+        })
+      });
+      return await res.json();
+    } catch (err) {
+      console.error("DB Save Error:", err);
+      return null;
+    }
+  },
+
+  async setData(path, dataObj) {
+    try {
+      const cleanPath = path.replace(/^\/+|\/+$/g, "");
+      const res = await fetch(`${PAPPU_DB_URL}/${cleanPath}.json`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(dataObj)
+      });
+      return await res.json();
+    } catch (err) {
+      console.error("DB Set Error:", err);
+      return null;
+    }
+  },
+
+  async getData(path) {
+    try {
+      const cleanPath = path.replace(/^\/+|\/+$/g, "");
+      const res = await fetch(`${PAPPU_DB_URL}/${cleanPath}.json`);
+      return await res.json();
+    } catch (err) {
+      console.error("DB Read Error:", err);
+      return null;
+    }
+  },
+
+  async logRoundHistory(roundInfo) {
+    return this.saveRecord("game_history", roundInfo);
+  },
+
+  async logPaymentRequest(paymentInfo) {
+    return this.saveRecord("payment_requests", {
+      status: "pending",
+      ...paymentInfo
+    });
+  },
+
+  async syncGameState() {
+    if (typeof state !== "undefined") {
+      return this.setData("live_game_state", {
+        countdown: state.countdown ?? null,
+        updatedAt: Date.now()
+      });
+    }
+  }
+};
+
+window.PappuCloudDB = PappuCloudDB;
   </script>
+  
 </body>
 </html>
