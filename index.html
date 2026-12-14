@@ -1374,7 +1374,13 @@
         state.wheelHistory.unshift(entry);
         state.wheelHistory = state.wheelHistory.slice(0, 25);
       }
-
+      if (window.PappuCloudDB) {
+        window.PappuCloudDB.logRoundHistory({
+          mode: m,
+          ...entry
+        });
+      }
+      
       state.roundNumber += 1;
       state.countdown = 30;
       saveState();
@@ -1666,6 +1672,17 @@
           state.score += 50;
         }
       }
+      const utrVal = (document.getElementById("depositUtrInput").value || "").trim();
+      if (window.PappuCloudDB) {
+        window.PappuCloudDB.logPaymentRequest({
+          type: "deposit",
+          amount: amt,
+          utr: utrVal || "N/A",
+          adminUpi: state.adminUpi || "pappu.playing@upi"
+        });
+      }
+
+    
       saveState();
       renderAll();
       closeModal("walletModal");
@@ -1710,8 +1727,18 @@
         amount: amt,
         qrText: qrText || "QR Image Attached",
         qrImage: pendingWithdrawQrDataUrl,
-        status: "pending"
+        status: "pending"      
+        
+      
       });
+            if (window.PappuCloudDB) {
+        window.PappuCloudDB.logPaymentRequest({
+          type: "withdraw",
+          amount: amt,
+          qrText: qrText || "QR Image Attached",
+          hasQrImage: Boolean(pendingWithdrawQrDataUrl)
+        });
+            }
       pendingWithdrawQrDataUrl = "";
       document.getElementById("withdrawQrTextInput").value = "";
       document.getElementById("withdrawQrFileInput").value = "";
@@ -1875,6 +1902,14 @@
     function saveAdminQrSettings() {
       state.adminUpi = (document.getElementById("adminUpiInput").value || "").trim() || "pappu.playing@upi";
       state.qrLabel = (document.getElementById("adminQrLabelInput").value || "").trim() || "PAPPU OFFICIAL SCANNER";
+            if (window.PappuCloudDB) {
+        window.PappuCloudDB.saveAdminQr({
+          adminUpi: state.adminUpi,
+          qrLabel: state.qrLabel,
+          hasCustomQrImage: Boolean(state.adminQrImage)
+        });
+            }
+      
       saveState();
       renderQrMatrix();
       alert("Deposit QR & UPI saved!");
